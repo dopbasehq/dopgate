@@ -10,6 +10,7 @@
 //! ```
 
 pub mod breaches;
+pub mod oidc;
 pub mod smtp;
 
 use std::time::Duration;

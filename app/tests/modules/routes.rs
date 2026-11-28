@@ -118,19 +118,21 @@ fn public_routes() -> Vec<(&'static str, &'static str, Option<Value>, u16)> {
       Some(json!({"mfaToken": "m", "code": "123456"})),
       501,
     ),
-    ("GET", "/api/v1/auth/sso/providers", None, 501),
+    ("GET", "/api/v1/auth/sso/providers", None, 200),
+    // No allowed origins on this instance, so the app's address is refused.
     (
       "GET",
       "/api/v1/auth/sso/{provider_id}/start?redirectUrl=https%3A%2F%2Fapp.example.com",
       None,
-      501,
+      400,
     ),
-    ("GET", "/api/v1/auth/sso/callback?code=c&state=s", None, 501),
+    ("GET", "/api/v1/auth/sso/continue?ticket=ssot_x", None, 400),
+    ("GET", "/api/v1/auth/sso/callback?code=c&state=s", None, 400),
     (
       "POST",
       "/api/v1/auth/sso/exchange",
       Some(json!({"handoffCode": "ssoh_x"})),
-      501,
+      400,
     ),
   ]
 }
@@ -241,10 +243,7 @@ async fn public_routes_answer() {
 async fn planned_admin_routes_answer_not_implemented_for_root() {
   let app = TestApp::new().await;
   let root = app.root_token().await;
-  for (method, path) in [
-    (Method::GET, "/api/v1/admin/sso/providers"),
-    (Method::POST, "/api/v1/auth/mfa/totp/enroll"),
-  ] {
+  for (method, path) in [(Method::POST, "/api/v1/auth/mfa/totp/enroll")] {
     let (status, body) = app
       .request_with(method.clone(), path, Some(json!({})), Some(&root))
       .await;

@@ -82,6 +82,10 @@ pub struct ServerConfig {
   /// network.
   #[serde(skip)]
   pub leaked_passwords_url: Option<String>,
+  /// Where GitHub sign-in talks to GitHub. Always github.com: no
+  /// environment variable or config key sets it. Tests point it at a fake.
+  #[serde(skip)]
+  pub github: crate::services::github::GithubEndpoints,
 }
 
 impl std::fmt::Debug for ServerConfig {
@@ -277,6 +281,7 @@ impl Default for ServerConfig {
       public_url_source: PublicUrlSource::LoopbackDefault,
       smtp: SmtpServerConfig::default(),
       leaked_passwords_url: Some(crate::services::leaked_passwords::DEFAULT_URL.into()),
+      github: Default::default(),
     }
   }
 }
@@ -584,6 +589,28 @@ impl ServerConfig {
     self.public_url.starts_with("https://")
   }
 
+  /// Whether the public URL is HTTPS, or HTTP on this machine. Single
+  /// sign-on needs one of the two.
+  pub fn public_url_is_secure(&self) -> bool {
+    Url::parse(&self.public_url).is_ok_and(|url| is_secure_url(&url))
+  }
+
+  /// Whether a browser may be sent to `url` after a sign-in: on Dopgate's
+  /// own origin, or on one of `allowed_origins`.
+  pub fn allows_redirect(
+    &self,
+    url: &Url,
+  ) -> bool {
+    if !matches!(url.scheme(), "https" | "http") || url.host().is_none() {
+      return false;
+    }
+    let origin = url.origin().ascii_serialization();
+    let own = Url::parse(&self.public_url)
+      .map(|public| public.origin().ascii_serialization())
+      .ok();
+    own.as_deref() == Some(origin.as_str()) || self.allowed_origins.contains(&origin)
+  }
+
   /// The audit retention policy, or `None` when records are kept forever.
   pub fn audit_retention(&self) -> Option<crate::services::audit_chain::Retention> {
     self
@@ -790,6 +817,15 @@ fn decode_userinfo(value: &str) -> Result<String> {
     .decode_utf8()
     .map(std::borrow::Cow::into_owned)
     .context("the username and password must be UTF-8 after percent-decoding")
+}
+
+/// HTTPS, or HTTP to this machine.
+pub fn is_secure_url(url: &Url) -> bool {
+  match url.scheme() {
+    "https" => url.host().is_some(),
+    "http" => url_is_loopback(url),
+    _ => false,
+  }
 }
 
 fn url_is_loopback(url: &Url) -> bool {

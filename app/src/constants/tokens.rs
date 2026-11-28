@@ -15,9 +15,13 @@ pub const SESSION_ID_PREFIX: &str = "ses_";
 pub const SETUP_TOKEN_PREFIX: &str = "setup_";
 pub const SIGNING_KEY_ID_PREFIX: &str = "key_";
 pub const SSO_FLOW_ID_PREFIX: &str = "ssf_";
+/// What the `dopgate_sso` browser-binding cookie holds.
+pub const SSO_BINDING_PREFIX: &str = "ssob_";
 pub const SSO_HANDOFF_PREFIX: &str = "ssoh_";
 pub const SSO_IDENTITY_ID_PREFIX: &str = "idn_";
 pub const SSO_PROVIDER_ID_PREFIX: &str = "sso_";
+/// The one-time ticket in the URL that opens a connect or a test sign-in.
+pub const SSO_TICKET_PREFIX: &str = "ssot_";
 pub const USER_ID_PREFIX: &str = "usr_";
 pub const VERIFICATION_ID_PREFIX: &str = "vrf_";
 
@@ -39,5 +43,8 @@ pub const USER_AGENT_MAX_CHARS: usize = 512;
 pub const REFRESH_COOKIE: &str = "dopgate_refresh";
 /// The HttpOnly cookie that carries the console's refresh token.
 pub const CONSOLE_REFRESH_COOKIE: &str = "dopgate_console";
+/// Ties a provider sign-in to the browser that started it. Only the
+/// start, continue and callback steps under `/api/v1/auth/sso` see it.
+pub const SSO_BINDING_COOKIE: &str = "dopgate_sso";
 /// The `aud` of console access tokens.
 pub const CONSOLE_AUDIENCE: &str = "dopgate-console";

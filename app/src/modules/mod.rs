@@ -64,13 +64,12 @@ pub fn openapi() -> OpenApi {
   doc.merge(settings::doc::build());
   doc.merge(email_templates::doc::build());
   doc.merge(audit::doc::build());
+  doc.merge(sso::doc::build());
   doc
 }
 
 /// Modules whose routes exist but answer `501 NOT_IMPLEMENTED`. Kept out of
 /// the served docs; move a module into [`openapi`] once it works.
 pub fn planned_openapi() -> OpenApi {
-  let mut doc = mfa::doc::build();
-  doc.merge(sso::doc::build());
-  doc
+  mfa::doc::build()
 }

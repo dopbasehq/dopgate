@@ -1,4 +1,4 @@
-//! The provider presets root picks from on the Single sign-on page.
+//! The provider presets root and admins pick from on the Single sign-on page.
 //!
 //! Presets live in `presets.toml` next to this file, which is compiled into
 //! the binary and explains each field. Adding a provider means adding a
@@ -19,6 +19,19 @@ pub const GENERIC_PRESET: &str = "generic";
 /// The standard OpenID Connect claim that marks an email as verified.
 pub const STANDARD_EMAIL_VERIFIED_CLAIM: &str = "email_verified";
 
+/// How Dopgate talks to a provider.
+#[derive(
+  Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, serde::Serialize, utoipa::ToSchema,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum Protocol {
+  /// OpenID Connect, found through the issuer's discovery document.
+  #[default]
+  Oidc,
+  /// GitHub's OAuth2 apps. The issuer is fixed to github.com.
+  Github,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PresetFile {
@@ -38,6 +51,9 @@ pub struct Preset {
   pub issuer: String,
   /// A setup note shown under the provider list.
   pub hint: String,
+  /// `oidc` unless the provider needs its own client.
+  #[serde(default)]
+  pub protocol: Protocol,
   /// The boolean ID token claim that proves the email belongs to the person
   /// signing in. Auto-linking by email needs it to be true.
   #[serde(default = "standard_email_verified_claim")]
@@ -113,6 +129,15 @@ pub fn parse(source: &str) -> Result<Vec<Preset>, String> {
       return Err(format!(
         "preset {:?} has an empty email_verified_claim",
         preset.id
+      ));
+    }
+    if preset.protocol == Protocol::Github
+      && preset.issuer != crate::services::github::GITHUB_ISSUER
+    {
+      return Err(format!(
+        "preset {:?} uses GitHub, so its issuer must be {}",
+        preset.id,
+        crate::services::github::GITHUB_ISSUER
       ));
     }
     if !preset.reject_issuer_segments.is_empty() && preset.reject_issuer_message.is_none() {

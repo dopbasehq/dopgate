@@ -62,6 +62,38 @@ pub async fn start(
   method: SignInMethod,
   user_agent: Option<&str>,
 ) -> Result<Grant, HttpError> {
+  start_with(tx, realm, account, actor_type, method, None, user_agent).await
+}
+
+/// Start a session for a user who signed in through a single sign-on
+/// provider. The session and its `user.signed_in` event record which one.
+pub async fn start_sso(
+  tx: &mut PgConnection,
+  account: &AccountRow,
+  provider_id: &str,
+  user_agent: Option<&str>,
+) -> Result<Grant, HttpError> {
+  start_with(
+    tx,
+    Realm::App,
+    account,
+    "user",
+    SignInMethod::Sso,
+    Some(provider_id),
+    user_agent,
+  )
+  .await
+}
+
+async fn start_with(
+  tx: &mut PgConnection,
+  realm: Realm,
+  account: &AccountRow,
+  actor_type: &str,
+  method: SignInMethod,
+  sso_provider_id: Option<&str>,
+  user_agent: Option<&str>,
+) -> Result<Grant, HttpError> {
   // Read through the transaction. The pool would have to hand out a second
   // connection while this request holds one.
   let lifetimes = settings::service::tokens(&mut *tx).await?;
@@ -77,6 +109,7 @@ pub async fn start(
       id: &session_id,
       account_id: &account.id,
       method: method.as_str(),
+      sso_provider_id,
       ip_address: ip_address.as_deref(),
       user_agent,
       idle_expires_at: idle,
@@ -87,10 +120,14 @@ pub async fn start(
   let refresh_token = new_refresh_token(tx, realm, &session_id, idle.min(absolute)).await?;
   accounts::record_sign_in(&mut *tx, realm, &account.id).await?;
   let action = format!("{}.signed_in", realm.resource());
+  let mut metadata = serde_json::json!({ "method": method.as_str(), "sessionId": session_id });
+  if let Some(provider_id) = sso_provider_id {
+    metadata["providerId"] = serde_json::Value::from(provider_id);
+  }
   audit::service::record(
     tx,
     audit::service::Event::account(realm, &account.id, &account.email, actor_type, &action)
-      .metadata(serde_json::json!({ "method": method.as_str(), "sessionId": session_id })),
+      .metadata(metadata),
   )
   .await?;
   Ok(Grant {

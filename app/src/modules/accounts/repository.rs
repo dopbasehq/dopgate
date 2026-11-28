@@ -166,6 +166,23 @@ pub async fn set_password(
   .map(|_| ())
 }
 
+/// Remove the account's password, so it signs in with emailed codes or a
+/// provider only.
+pub async fn clear_password(
+  executor: impl PgExecutor<'_>,
+  realm: Realm,
+  id: &str,
+) -> Result<(), sqlx::Error> {
+  sqlx::query(&format!(
+    "UPDATE {} SET password_hash = NULL, failed_login_count = 0, locked_until = NULL, updated_at = now() WHERE id = $1",
+    realm.accounts()
+  ))
+  .bind(id)
+  .execute(executor)
+  .await
+  .map(|_| ())
+}
+
 /// Move the account to a new, now verified, email.
 pub async fn set_email(
   executor: impl PgExecutor<'_>,

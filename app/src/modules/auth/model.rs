@@ -14,6 +14,9 @@ pub struct AuthMethods {
   pub email_otp: bool,
   /// Whether sign-in needs a verified email.
   pub email_verification_required: bool,
+  /// Single sign-on providers that are on, oldest first. Empty when none
+  /// is. Start a sign-in at `/auth/sso/{id}/start`.
+  pub sso: Vec<crate::modules::sso::model::PublicProvider>,
   pub branding: crate::modules::settings::model::BrandingSettings,
 }
 

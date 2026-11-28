@@ -250,6 +250,21 @@ pub async fn set_status(
     .map(|_| ())
 }
 
+/// Turn off every active agent a user owns. Returns how many were turned
+/// off.
+pub async fn disable_all_owned_by_user(
+  executor: impl PgExecutor<'_>,
+  user_id: &str,
+) -> Result<u64, sqlx::Error> {
+  sqlx::query(
+    "UPDATE agents SET status = 'disabled', updated_at = now() WHERE owner_user_id = $1 AND status = 'active'",
+  )
+  .bind(user_id)
+  .execute(executor)
+  .await
+  .map(|done| done.rows_affected())
+}
+
 pub async fn delete(
   executor: impl PgExecutor<'_>,
   id: &str,

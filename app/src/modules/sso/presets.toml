@@ -1,6 +1,6 @@
 # Single sign-on provider presets
 #
-# These are the providers root can pick from on the Single sign-on page. The
+# These are the providers root and admins pick from on the Single sign-on page. The
 # file is compiled into the binary, so rebuild after editing it.
 #
 # To add a provider, copy a [[preset]] block, give it a new id, and fill in
@@ -15,6 +15,11 @@
 #   button_label  The default text of the "Sign in with ..." button.
 #   issuer        An example issuer URL, shown as the field's placeholder.
 #   hint          The setup note shown under the provider list.
+#
+# Optional field for providers that aren't OpenID Connect:
+#   protocol      "oidc" (the default) or "github". A GitHub preset keeps
+#                 the issuer https://github.com, and the form doesn't ask
+#                 for one.
 #
 # Optional fields, for provider quirks:
 #   email_verified_claim    The ID token claim that proves the email belongs
@@ -51,6 +56,14 @@ hint = "Use the issuer with your tenant ID. Accounts link by email only when Ent
 email_verified_claim = "xms_edov"
 reject_issuer_segments = ["/common/", "/organizations/", "/consumers/"]
 reject_issuer_message = "Use your tenant's issuer URL, which contains the tenant ID, not /common or /organizations."
+
+[[preset]]
+id = "github"
+label = "GitHub"
+button_label = "GitHub"
+protocol = "github"
+issuer = "https://github.com"
+hint = "Create an OAuth app under Settings, Developer settings, OAuth apps, and paste the callback URL as its Authorization callback URL. Dopgate reads the account's verified primary email."
 
 [[preset]]
 id = "okta"

@@ -23,6 +23,7 @@ use utoipa::OpenApi;
     SignupResult,
     ChangeEmailRequest,
     crate::modules::settings::model::BrandingSettings,
+    crate::modules::sso::model::PublicProvider,
     SignupRequest,
     LoginRequest,
     RefreshRequest,
