@@ -78,21 +78,28 @@ test(
   {
     tag: "@smoke",
     annotation: about(
-      "The multi-factor and single sign-on routes answer 501 for now. They stay out of the document and of Swagger UI until they work, so nobody builds against them by accident.",
+      "The multi-factor routes answer 501 for now. They stay out of the document and of Swagger UI until they work, so nobody builds against them by accident. Single sign-on works and is listed.",
     ),
   },
   async ({ request }) => {
     const doc = await step("GET /api/v1/openapi.json", async () =>
       (await request.get("/api/v1/openapi.json")).json(),
     );
-    await step("No route under /auth/mfa or /auth/sso is listed", async () => {
+    await step("No route under /auth/mfa is listed", async () => {
       const paths = Object.keys(doc.paths);
       expect(paths.filter((path) => path.includes("/auth/mfa"))).toEqual([]);
-      expect(paths.filter((path) => path.includes("/auth/sso"))).toEqual([]);
     });
-    await step("No route under /admin/sso is listed, the presets included", async () => {
+    await step("The single sign-on routes are listed", async () => {
       const paths = Object.keys(doc.paths);
-      expect(paths.filter((path) => path.includes("/admin/sso"))).toEqual([]);
+      expect(paths).toEqual(
+        expect.arrayContaining([
+          "/api/v1/auth/sso/providers",
+          "/api/v1/auth/sso/{provider_id}/start",
+          "/api/v1/auth/sso/callback",
+          "/api/v1/auth/sso/exchange",
+          "/api/v1/admin/sso/providers",
+        ]),
+      );
     });
     await step("No operation answers 501 in the document", async () => {
       for (const item of Object.values<any>(doc.paths)) {

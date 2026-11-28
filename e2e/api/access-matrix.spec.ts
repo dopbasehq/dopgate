@@ -61,7 +61,8 @@ function r(
       .replace("{session_id}", SESSION_ID)
       .replace("{token_id}", "ptk_00000000000000000000000000")
       .replace("{name}", "verify_email")
-      .replace("{provider_id}", "sso_00000000000000000000000000");
+      .replace("{provider_id}", "sso_00000000000000000000000000")
+      .replace("{identity_id}", "idn_00000000000000000000000000");
   return { method, route, path: filled, need, body };
 }
 
@@ -122,13 +123,16 @@ const ROUTES: Route[] = [
   r("POST", "/admin/agents/{agent_id}/regenerate", "console"),
   r("POST", "/admin/agents/{agent_id}/disable", "console"),
   r("POST", "/admin/agents/{agent_id}/enable", "console"),
-  // Single sign-on, planned: they check who you are, then answer 501.
+  // Single sign-on. Testing a provider needs a browser, so the console.
   r("GET", "/admin/sso/presets", "admin"),
   r("GET", "/admin/sso/providers", "admin"),
   r("POST", "/admin/sso/providers", "admin", {}),
   r("GET", "/admin/sso/providers/{provider_id}", "admin"),
   r("PATCH", "/admin/sso/providers/{provider_id}", "admin", {}),
   r("DELETE", "/admin/sso/providers/{provider_id}", "admin"),
+  r("POST", "/admin/sso/providers/{provider_id}/test", "console"),
+  r("GET", "/admin/users/{user_id}/identities", "admin"),
+  r("DELETE", "/admin/users/{user_id}/identities/{identity_id}", "admin"),
 ];
 
 /** Routes of the console that need no sign-in. */
@@ -355,10 +359,7 @@ test(
     await step("Every row names a documented route", async () => {
       const normalise = (route: string) => route.replace(/\{[^}]+\}/g, "{}");
       const documented = new Set(found.map(normalise));
-      const planned = [...listed].filter((route) => route.includes("/admin/sso/"));
-      const unknown = [...listed]
-        .filter((route) => !planned.includes(route))
-        .filter((route) => !documented.has(normalise(route)));
+      const unknown = [...listed].filter((route) => !documented.has(normalise(route)));
       expect(unknown).toEqual([]);
     });
   },
