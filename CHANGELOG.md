@@ -8,6 +8,18 @@ All notable changes to Dopgate are documented in this file. The format follows
 
 ### Added
 
+- Single sign-on for your app's users with several providers at once:
+  Google, GitHub, Keycloak, Microsoft, Okta and any OpenID Connect provider.
+  Admins manage them under `/api/v1/admin/sso/providers`, and each must pass
+  a test sign-in before it turns on. See
+  [Single sign-on](docs/guide/single-sign-on.md).
+- A provider sign-in starts at `/api/v1/auth/sso/{provider_id}/start` and
+  ends at `POST /api/v1/auth/sso/exchange`, whose `sso.result` says
+  `signed_in`, `linked` or `signed_up`. `GET /api/v1/auth/methods` lists the
+  providers as `sso`.
+- A provider links to the account with the same confirmed email. Users list,
+  connect and disconnect providers under `/api/v1/auth/sso/identities`, and
+  admins under `/api/v1/admin/users/{id}/identities`.
 - `dopgate admin reset-password EMAIL` sets a new password for root or an
   admin who lost theirs, the same command Dopbase has. It prints a generated
   password once, or reads one with `--password-stdin`. It clears the
@@ -21,6 +33,9 @@ All notable changes to Dopgate are documented in this file. The format follows
 
 ### Changed
 
+- **Breaking:** Startup applies two migrations for single sign-on, and 0.1.0
+  can't start on the database afterwards. Back up before upgrading if you
+  may need to go back.
 - **Breaking:** The Swagger UI at `/api/docs` and `/api/v1/openapi.json` are
   off by default. Set `DOPGATE_DOCS=true` or `--docs true` to serve them.
 - **Breaking:** `DOPGATE_SMTP_URL`, such as
@@ -30,6 +45,14 @@ All notable changes to Dopgate are documented in this file. The format follows
 - The README and the docs show how to pull `dopbase/dopgate` from Docker
   Hub, and their `docker run` and Compose examples use that image, so they
   work without a build.
+- Sessions show `method: "sso"` and the provider's name as `provider`.
+- The single sign-on routes are in the API description at `/api/docs`.
+  They answered `501` before.
+
+### Security
+
+- Request logs name the path only, so one-time codes and tickets in query
+  strings stay out of them at the `debug` level.
 
 ## 0.1.0 - 2026-11-20
 
