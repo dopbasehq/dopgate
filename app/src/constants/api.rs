@@ -100,13 +100,23 @@ pub mod mfa {
 }
 
 pub mod sso {
+  /// Where the `dopgate_sso` cookie is sent: start, continue and callback.
+  pub const COOKIE_PATH: &str = "/api/v1/auth/sso";
   pub const PROVIDERS: &str = api_path!("/auth/sso/providers");
   pub const START: &str = api_path!("/auth/sso/{provider_id}/start");
+  /// Opens a connect or a test sign-in that a signed-in call started.
+  pub const CONTINUE: &str = api_path!("/auth/sso/continue");
   pub const CALLBACK: &str = api_path!("/auth/sso/callback");
   pub const EXCHANGE: &str = api_path!("/auth/sso/exchange");
+  pub const IDENTITIES: &str = api_path!("/auth/sso/identities");
+  pub const IDENTITY: &str = api_path!("/auth/sso/identities/{id}");
+  pub const LINK: &str = api_path!("/auth/sso/{provider_id}/link");
   pub const ADMIN_PRESETS: &str = api_path!("/admin/sso/presets");
   pub const ADMIN_PROVIDERS: &str = api_path!("/admin/sso/providers");
   pub const ADMIN_PROVIDER: &str = api_path!("/admin/sso/providers/{id}");
+  pub const ADMIN_PROVIDER_TEST: &str = api_path!("/admin/sso/providers/{id}/test");
+  pub const ADMIN_USER_IDENTITIES: &str = api_path!("/admin/users/{id}/identities");
+  pub const ADMIN_USER_IDENTITY: &str = api_path!("/admin/users/{id}/identities/{identity_id}");
 }
 
 pub mod users {

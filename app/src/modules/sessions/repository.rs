@@ -11,6 +11,8 @@ pub struct NewSession<'a> {
   pub id: &'a str,
   pub account_id: &'a str,
   pub method: &'a str,
+  /// The single sign-on provider of an `sso` session.
+  pub sso_provider_id: Option<&'a str>,
   pub ip_address: Option<&'a str>,
   pub user_agent: Option<&'a str>,
   pub idle_expires_at: DateTime<Utc>,
@@ -23,8 +25,8 @@ pub async fn insert(
   session: &NewSession<'_>,
 ) -> Result<(), sqlx::Error> {
   sqlx::query(&format!(
-    "INSERT INTO {}(id,{},method,ip_address,user_agent,created_at,last_used_at,idle_expires_at,absolute_expires_at) \
-     VALUES($1,$2,$3,$4,$5,now(),now(),$6,$7)",
+    "INSERT INTO {}(id,{},method,ip_address,user_agent,created_at,last_used_at,idle_expires_at,absolute_expires_at,sso_provider_id) \
+     VALUES($1,$2,$3,$4,$5,now(),now(),$6,$7,$8)",
     realm.sessions(),
     realm.owner_column()
   ))
@@ -35,6 +37,7 @@ pub async fn insert(
   .bind(session.user_agent)
   .bind(session.idle_expires_at)
   .bind(session.absolute_expires_at)
+  .bind(session.sso_provider_id)
   .execute(connection)
   .await
   .map(|_| ())
@@ -197,7 +200,9 @@ pub async fn list_active(
   current: Option<&str>,
 ) -> Result<Vec<SessionResponse>, sqlx::Error> {
   sqlx::query_as(&format!(
-    "SELECT id, method, ip_address, user_agent, (id = $2) AS current, created_at, last_used_at, \
+    "SELECT id, method, \
+            (SELECT p.display_name FROM sso_providers p WHERE p.id = sso_provider_id) AS provider, \
+            ip_address, user_agent, (id = $2) AS current, created_at, last_used_at, \
             LEAST(idle_expires_at, absolute_expires_at) AS expires_at \
      FROM {} \
      WHERE {} = $1 AND revoked_at IS NULL AND absolute_expires_at > now() AND idle_expires_at > now() \

@@ -201,7 +201,18 @@ pub fn router(state: AppState) -> Router {
       StatusCode::REQUEST_TIMEOUT,
       Duration::from_secs(30),
     ))
-    .layer(TraceLayer::new_for_http())
+    // The span names the path only. Query strings carry one-time secrets,
+    // such as a provider's code or a sign-in ticket, and stay out of logs.
+    .layer(
+      TraceLayer::new_for_http().make_span_with(|request: &axum::http::Request<_>| {
+        tracing::debug_span!(
+          "request",
+          method = %request.method(),
+          path = %request.uri().path(),
+          version = ?request.version(),
+        )
+      }),
+    )
     .layer(PropagateRequestIdLayer::new(request_id.clone()))
     .layer(SetRequestIdLayer::new(request_id, MakeRequestUuid))
     .layer(middleware::map_response(normalize_error_response))

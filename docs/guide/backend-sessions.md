@@ -121,7 +121,7 @@ app.post("/api/sign-in", async (req, res) => {
 });
 ```
 
-Sign-up, code confirmation (`/auth/verification/confirm`) and sign-in by code work the same way: forward the form, and when the answer carries tokens, seal them into the cookie. Password reset (`/auth/password/forgot` and `/reset`) only needs forwarding. Pass Dopgate's error code and message back to the page, so it can show "The email or password is wrong" or ask for the emailed code.
+Sign-up, code confirmation (`/auth/verification/confirm`) and sign-in by code work the same way: forward the form, and when the answer carries tokens, seal them into the cookie. For [single sign-on](/guide/single-sign-on), send the browser to Dopgate's start URL with a `redirectUrl` on your backend, keep the `codeVerifier` in the visitor's session, and have that route forward the `code` to `POST /auth/sso/exchange` and seal the tokens the same way. List your backend's origin in `DOPGATE_ALLOWED_ORIGINS`. Password reset (`/auth/password/forgot` and `/reset`) only needs forwarding. Pass Dopgate's error code and message back to the page, so it can show "The email or password is wrong" or ask for the emailed code.
 
 ## Every request after that
 

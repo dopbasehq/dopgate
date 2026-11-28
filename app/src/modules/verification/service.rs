@@ -334,6 +334,7 @@ async fn create_passwordless(
       email,
       password_hash: None,
       display_name: None,
+      avatar_url: None,
       email_verified: true,
       public_metadata: &empty,
       private_metadata: &empty,

@@ -231,6 +231,7 @@ const config = defineConfig({
             { text: "Admins and users", link: "/guide/admins-and-users" },
             { text: "Sign-up and email verification", link: "/guide/sign-up-and-verification" },
             { text: "Sign-in with a password or a code", link: "/guide/sign-in" },
+            { text: "Single sign-on", link: "/guide/single-sign-on" },
             { text: "Password reset", link: "/guide/password-reset" },
             { text: "Profile and metadata", link: "/guide/profile-and-metadata" },
           ],

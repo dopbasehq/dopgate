@@ -19,6 +19,8 @@ This page describes what Dopgate protects and how. For the steps you take when d
 | Service key | Not stored. It is read from the environment and compared in constant time. |
 | Setup token | Kept in memory only, and gone once root exists or the server restarts. |
 | SMTP password | From the environment or the config file, it isn't stored. Saved from the console, it is encrypted with ChaCha20-Poly1305 under a key derived from `DOPGATE_SERVICE_KEY`, and never returned by the API. |
+| Single sign-on client secrets | Encrypted with ChaCha20-Poly1305 under a key derived from `DOPGATE_SERVICE_KEY` and the provider's ID, so a secret copied onto another provider can't be opened. Never returned by the API. |
+| Single sign-on states, tickets and handoff codes | SHA-256 hashes, single use, deleted when they run out of time. |
 
 The database is the boundary that matters most. Keep the `dopgate` schema readable only by Dopgate's own role, as the [PostgreSQL page](/self-hosting/postgres#give-dopgate-its-own-role) explains.
 
@@ -73,6 +75,14 @@ Every response carries:
 - `Referrer-Policy: no-referrer`
 
 API responses also carry `Cache-Control: no-store`. Request bodies are limited to 3 MB and requests to 30 seconds. CORS allows only the origins in `DOPGATE_ALLOWED_ORIGINS` and never allows credentials. Both refresh cookies are `HttpOnly`, `SameSite=Strict`, and `Secure` on an HTTPS public URL. The app's `dopgate_refresh` cookie is limited to `/api/v1/auth`, and the console's `dopgate_console` cookie to `/api/v1/console`.
+
+## Single sign-on
+
+Every provider sign-in uses PKCE with S256 and, for OpenID Connect, a nonce. Dopgate accepts an ID token only with an asymmetric signature from the provider's key set, the right issuer and audience, and the nonce it sent; `HS256` and `none` are refused. Provider requests don't follow redirects.
+
+A sign-in is bound to the browser that started it by the HttpOnly `dopgate_sso` cookie, scoped to `/api/v1/auth/sso` and marked `Secure` behind HTTPS. A callback is taken once, only by that browser, within 10 minutes. The handoff code to the app works once, for 60 seconds, and only goes to Dopgate's own origin or one in `DOPGATE_ALLOWED_ORIGINS`; an app can bind it to a verifier of its own with `codeChallenge`. Request logs name the path only, so codes and tickets in query strings stay out of them.
+
+An email links to an existing account only when the provider confirms it, by the claim its preset names (`xms_edov` for Microsoft Entra ID). Linking an account that never confirmed its email removes its password, sessions, personal tokens, agents and provider links. Every provider that is on can sign in to any account whose email it confirms, so add only providers you trust and set allowed domains on shared ones. See [Single sign-on](/guide/single-sign-on#security-notes).
 
 ## Admins and users
 

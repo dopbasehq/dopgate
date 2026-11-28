@@ -19,7 +19,7 @@ Dopgate reads these at startup. Environment variables win over the [config file]
 | `DOPGATE_PORT` | `port` | `8850` | Port to listen on |
 | `DOPGATE_SHUTDOWN_GRACE_SECONDS` | `shutdown_grace_seconds` | `10` | Seconds to wait for database connections to close at shutdown, 1 to 300 |
 | `DOPGATE_TRUSTED_PROXIES` | `trusted_proxies` | none | Comma-separated addresses or CIDR ranges of reverse proxies whose `X-Forwarded-For` is trusted |
-| `DOPGATE_ALLOWED_ORIGINS` | `allowed_origins` | none | Comma-separated browser origins allowed to call the API, such as `https://app.example.com` |
+| `DOPGATE_ALLOWED_ORIGINS` | `allowed_origins` | none | Comma-separated browser origins allowed to call the API, such as `https://app.example.com`. Also where a [single sign-on](/guide/single-sign-on) may send the browser back to. |
 | `DOPGATE_AUDIT_RETENTION_DAYS` | `audit_retention_days` | `365` | Days audit records are kept. `0` keeps them forever. |
 | `DOPGATE_LEAKED_PASSWORDS_URL` | none | `https://api.pwnedpasswords.com` | Where new passwords are checked against [leaked passwords](/reference/security#leaked-passwords). Set it to a mirror of the Pwned Passwords range API, as an `http://` or `https://` URL. |
 | `DOPGATE_DOCS` | `docs` | `false` | Serve Swagger UI at `/api/docs` and OpenAPI at `/api/v1/openapi.json` |
@@ -31,7 +31,7 @@ Dopgate reads these at startup. Environment variables win over the [config file]
 
 | Variable | File key | Default | Meaning |
 | --- | --- | --- | --- |
-| `DOPGATE_SERVICE_KEY` | `service_key` | none | Bearer token your backend uses for the admin API. At least 32 characters. Unset turns service access off. |
+| `DOPGATE_SERVICE_KEY` | `service_key` | none | Bearer token your backend uses for the admin API. At least 32 characters. Unset turns service access off. It also encrypts the saved SMTP password and single sign-on client secrets, so changing it means entering those again. |
 | `DOPGATE_ROOT_EMAIL` | `root_email` | none | On a database without root, create root with this email at startup. Ignored once root exists. Also the default email for `dopgate init`. |
 | `DOPGATE_ROOT_PASSWORD` | none | none | The password for root created from `DOPGATE_ROOT_EMAIL`, instead of a generated one. Also read by `dopgate init`. |
 

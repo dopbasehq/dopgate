@@ -10,6 +10,9 @@ pub struct SessionResponse {
   pub id: String,
   /// How the user signed in: `password`, `otp`, or `sso`.
   pub method: String,
+  /// The single sign-on provider's button label, for `sso` sessions whose
+  /// provider still exists.
+  pub provider: Option<String>,
   pub ip_address: Option<String>,
   pub user_agent: Option<String>,
   /// True for the session of the access token making this request.
@@ -34,6 +37,8 @@ pub struct RevokeAllQuery {
 pub enum SignInMethod {
   Password,
   Otp,
+  /// Through a single sign-on provider.
+  Sso,
 }
 
 impl SignInMethod {
@@ -41,6 +46,7 @@ impl SignInMethod {
     match self {
       Self::Password => "password",
       Self::Otp => "otp",
+      Self::Sso => "sso",
     }
   }
 }

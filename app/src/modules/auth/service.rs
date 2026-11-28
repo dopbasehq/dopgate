@@ -62,6 +62,7 @@ pub async fn methods(state: &AppState) -> Result<AuthMethods, HttpError> {
     password: true,
     email_otp: true,
     email_verification_required: signup.require_email_verification,
+    sso: crate::modules::sso::service::providers(state).await?,
     branding: settings::service::branding(pool).await?,
   })
 }
@@ -106,6 +107,7 @@ pub async fn signup(
       email: &email,
       password_hash: Some(&hash),
       display_name: display_name.as_deref(),
+      avatar_url: None,
       email_verified: false,
       public_metadata: &empty,
       private_metadata: &empty,

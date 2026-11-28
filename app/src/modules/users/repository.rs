@@ -94,6 +94,7 @@ pub struct NewUser<'a> {
   pub email: &'a str,
   pub password_hash: Option<&'a str>,
   pub display_name: Option<&'a str>,
+  pub avatar_url: Option<&'a str>,
   pub email_verified: bool,
   pub public_metadata: &'a Value,
   pub private_metadata: &'a Value,
@@ -105,8 +106,8 @@ pub async fn insert(
   user: &NewUser<'_>,
 ) -> Result<UserRow, sqlx::Error> {
   sqlx::query_as(&format!(
-    "INSERT INTO users(id,email,email_verified_at,password_hash,display_name,status,public_metadata,private_metadata,created_at,updated_at) \
-     VALUES($1,$2,CASE WHEN $3 THEN now() END,$4,$5,'active',$6,$7,now(),now()) RETURNING {COLUMNS}"
+    "INSERT INTO users(id,email,email_verified_at,password_hash,display_name,avatar_url,status,public_metadata,private_metadata,created_at,updated_at) \
+     VALUES($1,$2,CASE WHEN $3 THEN now() END,$4,$5,$8,'active',$6,$7,now(),now()) RETURNING {COLUMNS}"
   ))
   .bind(user.id)
   .bind(user.email)
@@ -115,6 +116,7 @@ pub async fn insert(
   .bind(user.display_name)
   .bind(user.public_metadata)
   .bind(user.private_metadata)
+  .bind(user.avatar_url)
   .fetch_one(connection)
   .await
 }

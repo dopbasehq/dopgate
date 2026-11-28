@@ -36,7 +36,20 @@ pub const SMTP_TIMEOUT_SECONDS: u64 = 15;
 pub const SSO_FLOW_MINUTES: i64 = 10;
 /// How long the handoff code from the callback stays valid.
 pub const SSO_HANDOFF_SECONDS: i64 = 60;
+/// Provider sign-ins in progress at once, across every address.
 pub const MAX_PENDING_SSO_FLOWS: i64 = 1_000;
+/// Provider sign-ins one address can have in progress at once.
+pub const MAX_PENDING_SSO_FLOWS_PER_CLIENT: i64 = 20;
+/// How long the URL that opens a connect or a test sign-in stays valid.
+pub const SSO_TICKET_SECONDS: i64 = 60;
+/// Most providers one instance can have.
+pub const MAX_SSO_PROVIDERS: i64 = 50;
+/// Allowed email domains one provider can list.
+pub const MAX_SSO_ALLOWED_DOMAINS: usize = 20;
+/// Longest provider button label.
+pub const SSO_DISPLAY_NAME_MAX_CHARS: usize = 64;
+/// Longest client ID or client secret.
+pub const SSO_CLIENT_FIELD_MAX_CHARS: usize = 4096;
 
 /// Largest metadata object accepted, serialized.
 pub const METADATA_MAX_BYTES: usize = 16 * 1024;

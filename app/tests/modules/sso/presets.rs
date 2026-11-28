@@ -6,6 +6,7 @@ fn bundled_presets_parse_and_include_generic() {
   for id in [
     "google",
     "microsoft",
+    "github",
     "okta",
     "auth0",
     "cognito",
@@ -16,7 +17,7 @@ fn bundled_presets_parse_and_include_generic() {
   ] {
     assert!(presets::find(id).is_some(), "missing preset {id}");
   }
-  assert_eq!(all.len(), 9);
+  assert_eq!(all.len(), 10);
   assert!(
     presets::all()
       .iter()
@@ -49,6 +50,22 @@ fn parse_refuses_broken_catalogs() {
   assert!(presets::parse(&bad_id).is_err());
 
   assert!(presets::parse(&preset("generic")).is_ok());
+
+  let github_elsewhere = format!(
+    "{}[[preset]]\nid = \"gh\"\nlabel = \"L\"\nbutton_label = \"B\"\nprotocol = \"github\"\nissuer = \"https://example.com\"\nhint = \"H\"\n",
+    preset("generic")
+  );
+  assert!(presets::parse(&github_elsewhere).is_err());
+}
+
+#[test]
+fn github_is_its_own_protocol_with_a_fixed_issuer() {
+  let github = presets::find("github").unwrap();
+  assert_eq!(github.protocol, presets::Protocol::Github);
+  assert_eq!(github.issuer, app::services::github::GITHUB_ISSUER);
+  for id in ["google", "keycloak", presets::GENERIC_PRESET] {
+    assert_eq!(presets::find(id).unwrap().protocol, presets::Protocol::Oidc);
+  }
 }
 
 #[test]

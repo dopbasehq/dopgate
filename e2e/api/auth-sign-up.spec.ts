@@ -37,6 +37,7 @@ test(
         password: true,
         emailOtp: true,
         emailVerificationRequired: true,
+        sso: [],
         branding: { appName: "Dopgate", logoUrl: null },
       });
     });
@@ -56,6 +57,7 @@ test(
             password: true,
             emailOtp: true,
             emailVerificationRequired: false,
+            sso: [],
             branding: {
               appName: "Acme Accounts",
               logoUrl: "https://cdn.example.com/acme.png",

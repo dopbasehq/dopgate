@@ -39,10 +39,11 @@ Console tokens only work on Dopgate's own endpoints. They are signed with a secr
 
 ## Users
 
-Users sign in to your app through `/api/v1/auth/*` and manage their own account there. Accounts come from three places:
+Users sign in to your app through `/api/v1/auth/*` and manage their own account there. Accounts come from four places:
 
 - Sign-up through `POST /api/v1/auth/signup`, when sign-up is on.
 - A first sign-in by emailed code for an unknown email, when `signup.passwordlessSignup` is on. See [Sign-in with a password or a code](/guide/sign-in).
+- A first sign-in through a [single sign-on provider](/guide/single-sign-on) whose `allowSignup` is on.
 - `POST /api/v1/admin/users`, from the console or your backend. No email is sent. Leave out `password` for an account that signs in with codes only, and set `emailVerified: true` to skip verification.
 
 ```bash

@@ -5,7 +5,7 @@ description: "Sign users in with an email and password, or with a 6-digit code s
 
 # Sign-in with a password or a code
 
-Dopgate signs users in two ways: an email and a password, or a 6-digit code sent to their email. Both end the same way, with a new session and a pair of tokens. `GET /api/v1/auth/methods` reports `password: true` and `emailOtp: true`; both are always on.
+Dopgate signs users in with an email and a password, or with a 6-digit code sent to their email. Both end the same way, with a new session and a pair of tokens. `GET /api/v1/auth/methods` reports `password: true` and `emailOtp: true`; both are always on. Users can also sign in through a provider such as Google or Keycloak; see [Single sign-on](/guide/single-sign-on).
 
 ## With a password
 

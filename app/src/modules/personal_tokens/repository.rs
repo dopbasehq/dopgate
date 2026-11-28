@@ -118,6 +118,18 @@ pub async fn delete(
   .await
 }
 
+/// Delete every token of a user. Returns how many went.
+pub async fn delete_all(
+  executor: impl PgExecutor<'_>,
+  user_id: &str,
+) -> Result<u64, sqlx::Error> {
+  sqlx::query("DELETE FROM personal_tokens WHERE user_id = $1")
+    .bind(user_id)
+    .execute(executor)
+    .await
+    .map(|done| done.rows_affected())
+}
+
 /// Note a use, at most once a minute, so a busy script doesn't write on
 /// every call.
 pub async fn touch(

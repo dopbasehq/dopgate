@@ -8,6 +8,7 @@ mod leaked_passwords;
 mod limits;
 mod mailer;
 mod migrations;
+mod oidc;
 mod otp;
 mod password;
 mod rate_limit;

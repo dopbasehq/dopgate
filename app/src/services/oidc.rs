@@ -4,6 +4,7 @@
 //! verified identity and nothing else.
 
 use std::{
+  collections::HashMap,
   fmt,
   sync::Arc,
   time::{Duration, Instant},
@@ -105,6 +106,10 @@ pub struct VerifiedIdentity {
   pub subject: String,
   pub email: Option<String>,
   pub email_verified: bool,
+  /// The person's name, when the provider sends one.
+  pub name: Option<String>,
+  /// A link to the person's picture, when the provider sends one.
+  pub picture: Option<String>,
   /// When the user last signed in at the provider (`auth_time`).
   pub authenticated_at: Option<chrono::DateTime<chrono::Utc>>,
   /// The verified token's raw claims, for provider-specific ones the
@@ -113,6 +118,28 @@ pub struct VerifiedIdentity {
 }
 
 impl VerifiedIdentity {
+  /// An identity a provider without ID tokens, such as GitHub, vouched for.
+  /// It has no extra claims.
+  pub fn from_profile(
+    issuer: String,
+    subject: String,
+    email: Option<String>,
+    email_verified: bool,
+    name: Option<String>,
+    picture: Option<String>,
+  ) -> Self {
+    Self {
+      issuer,
+      subject,
+      email,
+      email_verified,
+      name,
+      picture,
+      authenticated_at: None,
+      claims: serde_json::Value::Null,
+    }
+  }
+
   /// Whether the boolean claim `name` is true. `email_verified` uses the
   /// standard claim; others, such as Microsoft Entra's `xms_edov`, are read
   /// from the raw claims.
@@ -130,24 +157,41 @@ impl VerifiedIdentity {
 }
 
 struct CachedMetadata {
-  issuer: String,
   metadata: CoreProviderMetadata,
   fetched: Instant,
 }
 
-/// Discovery results shared across requests.
+/// Discovery results shared across requests, one entry per issuer, so
+/// several providers never evict each other.
 #[derive(Clone, Default)]
 pub struct OidcCache {
-  // Shared by every sign-in through the provider. Read on each one and
-  // written when the metadata is first fetched, expires, or is cleared, so
-  // a read-write lock. No guard is held while the provider is asked.
-  inner: Arc<RwLock<Option<CachedMetadata>>>,
+  // Shared by every sign-in. Read on each one and written when an issuer's
+  // metadata is first fetched, expires, or is forgotten, so a read-write
+  // lock. No guard is held while a provider is asked.
+  inner: Arc<RwLock<HashMap<String, CachedMetadata>>>,
 }
 
 impl OidcCache {
-  /// Forget cached metadata, for example after the provider settings change.
-  pub async fn clear(&self) {
-    *self.inner.write().await = None;
+  /// Forget one issuer's metadata, for example after a provider's settings
+  /// change. Other issuers stay cached.
+  pub async fn forget(
+    &self,
+    issuer: &str,
+  ) {
+    self.inner.write().await.remove(issuer);
+  }
+
+  /// Whether metadata for `issuer` is cached and fresh.
+  pub async fn holds(
+    &self,
+    issuer: &str,
+  ) -> bool {
+    self
+      .inner
+      .read()
+      .await
+      .get(issuer)
+      .is_some_and(|cached| cached.fetched.elapsed() < METADATA_TTL)
   }
 
   async fn metadata(
@@ -156,25 +200,26 @@ impl OidcCache {
     refresh: bool,
   ) -> Result<CoreProviderMetadata, OidcError> {
     if !refresh
-      && let Some(cached) = self.inner.read().await.as_ref()
-      && cached.issuer == issuer
+      && let Some(cached) = self.inner.read().await.get(issuer)
       && cached.fetched.elapsed() < METADATA_TTL
     {
       return Ok(cached.metadata.clone());
     }
     let metadata = discover(issuer).await?;
-    *self.inner.write().await = Some(CachedMetadata {
-      issuer: issuer.to_owned(),
-      metadata: metadata.clone(),
-      fetched: Instant::now(),
-    });
+    self.inner.write().await.insert(
+      issuer.to_owned(),
+      CachedMetadata {
+        metadata: metadata.clone(),
+        fetched: Instant::now(),
+      },
+    );
     Ok(metadata)
   }
 }
 
 /// Provider requests never follow redirects: a redirect could point the
 /// server at an internal address the operator never configured.
-fn http_client() -> Result<reqwest::Client, OidcError> {
+pub(crate) fn http_client() -> Result<reqwest::Client, OidcError> {
   reqwest::Client::builder()
     .redirect(reqwest::redirect::Policy::none())
     .timeout(HTTP_TIMEOUT)
@@ -294,6 +339,14 @@ pub async fn exchange(
     subject: claims.subject().as_str().to_owned(),
     email: claims.email().map(|email| email.as_str().to_owned()),
     email_verified: claims.email_verified() == Some(true),
+    name: claims
+      .name()
+      .and_then(|name| name.get(None))
+      .map(|name| name.as_str().to_owned()),
+    picture: claims
+      .picture()
+      .and_then(|picture| picture.get(None))
+      .map(|picture| picture.as_str().to_owned()),
     authenticated_at: claims.auth_time(),
     claims: raw_claims(&id_token.to_string()),
   })

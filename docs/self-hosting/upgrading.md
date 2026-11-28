@@ -27,7 +27,7 @@ Two Dopgate processes starting at once against the same schema is safe: sqlx tak
 
 ## Coming from a development build
 
-Until 0.1.0 ships, its tables are defined once and complete, and a change rewrites the file that creates the table instead of adding a new migration. A development build therefore can't upgrade a database made by an older development build: sqlx refuses to start because a migration it already ran has changed. Drop the `dopgate` schema, or remove the database volume, and start again. Releases from 0.1.0 on upgrade in place.
+Before 0.1.0 shipped, a schema change rewrote the file that creates the table instead of adding a new migration. A development build from before 0.1.0 therefore can't upgrade: sqlx refuses to start because a migration it already ran has changed. Drop the `dopgate` schema, or remove the database volume, and start again. From 0.1.0 on, the migrations that shipped never change and every schema change is a new migration, so releases upgrade in place.
 
 ## Coming from a 0.1.0 preview
 

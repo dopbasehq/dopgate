@@ -30,24 +30,27 @@ The rules, checked by `app/tests/services/migrations.rs`:
 - Every up file has a down file with the same version.
 - A comment at the top of the up file says what the change is and why.
 
-## Create only, until the first release
+## Shipped migrations never change
 
-Dopgate hasn't shipped, so no database holds data an upgrade has to carry.
-Until it does, every table is defined once and complete in its create file:
+0.1.0 shipped every migration up to `20261109140053_agents`. Databases in
+the wild have run them, so:
 
-- No migration contains `ALTER TABLE`, and no table is created twice. The
-  test `migrations_only_create` checks both.
-- A missing column goes into the table's existing create file.
-- Editing a file that already ran changes its checksum, and sqlx then
-  refuses to start. Reset the development database once after such a change:
-  drop the `dopgate` schema, or remove the database volume.
+- Never edit or rename a migration that shipped. Editing one changes its
+  checksum, and sqlx then refuses to start.
+- Change the schema with a new pair, `ALTER TABLE` included.
+- The shipped migrations only create, and no table is created twice. The
+  test `shipped_migrations_only_create_and_no_table_is_created_twice` checks
+  both.
+- The test `a_0_1_0_database_with_data_upgrades` rolls a database back to
+  0.1.0, writes rows, and applies the later migrations over them.
 
-After the first release this flips: never edit or rename a migration that
-shipped, and change the schema with a new pair.
+While a migration is unreleased you may still edit it. Reset the
+development database afterwards: drop the `dopgate` schema, or remove the
+database volume.
 
 ## Current schema
 
-The PostgreSQL baseline, in the order it is applied:
+Every migration, in the order it is applied:
 
 ```text
 20261109075959_admins              root and admins, their sessions, refresh tokens and codes
@@ -58,13 +61,15 @@ The PostgreSQL baseline, in the order it is applied:
 20261109080004_signing_keys        ES256 keys that sign access tokens
 20261109080005_settings            runtime settings, one JSON object per section
 20261109080006_email_templates     admin overrides of the built-in emails
-20261109080007_sso_providers       OpenID Connect providers (planned feature)
+20261109080007_sso_providers       single sign-on providers
 20261109080008_user_identities     provider identities linked to accounts
 20261109080009_sso_flows           provider sign-ins in progress
 20261109080010_audit_events        audit log with its hash chain
 20261109132642_console_keys        the internal key that signs console tokens
 20261109135420_personal_tokens     users' dgp_ tokens for scripts
 20261109140053_agents              agent accounts and their dga_ tokens
+20261127233614_sso_multi_provider  several providers: allowed domains, links per provider, tickets and tests
+20261127233615_session_sso_provider the provider a session came through
 ```
 
 Tables for later features, such as MFA factors, arrive with those features in

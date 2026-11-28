@@ -17,7 +17,7 @@ Dopgate is an auth server for one app. It signs users up and in, confirms their 
 - An admin console built into the binary, for root and admins.
 - A small footprint, measured: 14 MiB of memory at rest, and 5,803 agent token trades a second on two Apple M3 Pro cores shared with PostgreSQL. See the [benchmarks](docs/reference/benchmarks.md).
 
-Single sign-on and multi-factor authentication are planned; their routes answer `501` for now. See [product status](docs/guide/product-status.md).
+Users can sign in with Google, GitHub, Keycloak or any OpenID Connect provider, several at once. See [single sign-on](docs/guide/single-sign-on.md). Multi-factor authentication is planned; its routes answer `501` for now. See [product status](docs/guide/product-status.md).
 
 ## Quick start
 

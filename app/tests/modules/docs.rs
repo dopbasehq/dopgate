@@ -39,16 +39,21 @@ async fn openapi_lists_working_modules_only() {
   for removed in ["clients", "oidc", "backups"] {
     assert!(!tags.contains(removed), "{removed} should be gone");
   }
-  for planned in ["mfa", "sso"] {
-    assert!(!tags.contains(planned), "{planned} is not built yet");
-  }
+  assert!(!tags.contains("mfa"), "mfa is not built yet");
+  assert!(tags.contains("sso"), "single sign-on is documented");
   let paths = body["paths"].as_object().unwrap();
   assert!(
-    paths
-      .keys()
-      .all(|path| !path.contains("/mfa/") && !path.contains("/sso/")),
+    paths.keys().all(|path| !path.contains("/mfa/")),
     "planned routes leaked into the docs"
   );
+  for path in [
+    "/api/v1/auth/sso/{provider_id}/start",
+    "/api/v1/auth/sso/exchange",
+    "/api/v1/admin/sso/providers/{id}/test",
+    "/api/v1/admin/users/{id}/identities/{identity_id}",
+  ] {
+    assert!(paths.contains_key(path), "{path} is missing from the docs");
+  }
 }
 
 /// Handlers share names such as `list` across modules; the document still

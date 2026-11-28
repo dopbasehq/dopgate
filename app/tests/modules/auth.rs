@@ -698,6 +698,11 @@ async fn sign_in_methods_describe_the_instance() {
   assert_eq!(body["data"]["emailOtp"], true);
   assert_eq!(body["data"]["emailVerificationRequired"], true);
   assert_eq!(body["data"]["branding"]["appName"], "Dopgate");
+  assert_eq!(
+    body["data"]["sso"],
+    serde_json::json!([]),
+    "no provider is on"
+  );
 }
 
 async fn me(

@@ -50,6 +50,10 @@ Check the settings: whether anyone may sign up, whether a verified email is requ
 
 Personal tokens and agents for your users are off by default (`selfService.personalTokens` and `selfService.agents`). Both let a user create long-lived credentials, so turn them on only if your users need them.
 
+## Single sign-on providers are ones you trust
+
+Every provider that is on can sign in to any account whose email it confirms. Add only providers you control or trust, and set allowed domains on shared ones such as Google, so only your organization's addresses get in. Turn off or remove a provider you no longer use. Keep `DOPGATE_SERVICE_KEY` stable: it encrypts the client secrets, and changing it means entering each one again.
+
 ## Optional extras
 
 - Leave `DOPGATE_DOCS` unset if you don't want the API description public. The Swagger UI is off by default.

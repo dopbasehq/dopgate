@@ -10,7 +10,7 @@ Dopgate is an auth server for one app. It keeps your user accounts, signs people
 Dopgate is a standalone app. It runs in its own container, usually in the same Docker Compose stack as your app, and stores everything in PostgreSQL. The smallest setup is a PostgreSQL server and Dopgate. All of Dopgate's tables live in one schema (`dopgate` unless you pick another name), so it can share your app's database without touching your tables.
 
 ::: info Version {{version}}
-Accounts, sign-in, email codes, tokens, the admin API, and the admin console work today. Single sign-on and multi-factor authentication are planned, and their routes answer `501 Not Implemented`. [Product status](/guide/product-status) has the full list.
+Accounts, sign-in with a password, an emailed code or a single sign-on provider, tokens, the admin API, and the admin console work today. Multi-factor authentication is planned, and its routes answer `501 Not Implemented`. [Product status](/guide/product-status) has the full list.
 :::
 
 ## How it fits with your app

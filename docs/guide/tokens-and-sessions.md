@@ -158,7 +158,7 @@ curl https://auth.example.com/api/v1/auth/sessions \
   -H "authorization: Bearer $ACCESS_TOKEN"
 ```
 
-Each session has `id`, `method` (`password` or `otp`), `ipAddress`, `userAgent`, `current` (true for the session making the request), `createdAt`, `lastUsedAt`, and `expiresAt`.
+Each session has `id`, `method` (`password`, `otp`, or `sso`), `provider` (the single sign-on provider's name, for `sso`), `ipAddress`, `userAgent`, `current` (true for the session making the request), `createdAt`, `lastUsedAt`, and `expiresAt`.
 
 | Call | Effect |
 | --- | --- |

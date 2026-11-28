@@ -139,6 +139,7 @@ Public. What your sign-in screen should offer.
 | `password` | boolean | Always `true` |
 | `emailOtp` | boolean | Always `true` |
 | `emailVerificationRequired` | boolean | From `signup.requireEmailVerification` |
+| `sso` | array | Single sign-on providers that are on, each with `id`, `displayName`, and `preset`. Empty when none is. |
 | `branding` | object | `appName` and `logoUrl` |
 
 ### `POST /api/v1/auth/signup`
@@ -316,7 +317,7 @@ Answers `200 PASSWORD_RESET`. Every session ends, the lockout clears, the email 
 
 ### `GET /api/v1/auth/sessions`
 
-User. The signed-in user's active sessions, most recently used first, with `200 SESSIONS_FETCHED`.
+User. The signed-in user's active sessions, most recently used first, with `200 SESSIONS_FETCHED`. Each has `method` (`password`, `otp`, or `sso`) and `provider`, the single sign-on provider's name for an `sso` session whose provider still exists.
 
 ### `DELETE /api/v1/auth/sessions/{id}`
 
@@ -514,6 +515,78 @@ Admin. Audit records, newest first, with `200 AUDIT_EVENTS_FETCHED`. Query: `act
 
 Admin. Recomputes the hash chain and answers `200 AUDIT_CHAIN_VERIFIED` with `ok`, `records`, `headSeq`, `headHash`, `legacy`, `unsequenced`, `prunedSeq`, `broken`, and `anchor`. Optional query `anchorSeq` and `anchorHash`, given together; otherwise `400 REQUEST_INVALID`.
 
+## Single sign-on
+
+See [Single sign-on](/guide/single-sign-on) for the flow. Paths are under `/api/v1`.
+
+### `GET /api/v1/auth/sso/providers`
+
+Public. The providers that are on, oldest first, with `200 SSO_PROVIDERS_FETCHED`: `id`, `displayName`, and `preset`.
+
+### `GET /api/v1/auth/sso/{provider_id}/start`
+
+Public, for a browser. Query: `redirectUrl`, on Dopgate's own origin or one in `DOPGATE_ALLOWED_ORIGINS`, and an optional `codeChallenge`, the base64url SHA-256 of a verifier your app keeps. Answers `302` to the provider and sets the `dopgate_sso` cookie. Errors: `400 SSO_REDIRECT_NOT_ALLOWED`, `400 REQUEST_INVALID` for a malformed `codeChallenge`, `404 SSO_PROVIDER_NOT_FOUND` for an unknown provider or one that is off, `429 RATE_LIMITED`. When the provider can't be used, the browser goes back to `redirectUrl` with `?error=provider_unavailable`.
+
+### `GET /api/v1/auth/sso/continue`
+
+Public, for a browser. Query: `ticket`, from the URL a connect or a test sign-in returned. Answers `302` to the provider. A wrong, used, or expired ticket answers `400 SSO_FLOW_EXPIRED`. A ticket works once, for 60 seconds.
+
+### `GET /api/v1/auth/sso/callback`
+
+The provider sends the browser here. Register this URL with every provider. It answers `302` to the app with `?code=`, `?linked=`, or `?error=`, or to the console after a test. A state Dopgate never issued answers `400 SSO_FLOW_EXPIRED`.
+
+### `POST /api/v1/auth/sso/exchange`
+
+Public. Body: `handoffCode` and, when the sign-in started with `codeChallenge`, `codeVerifier`. A `codeVerifier` for a code that started without a challenge is refused. Answers `200 SIGNED_IN` with the fields of a password sign-in plus `sso`: `provider` (`id`, `displayName`) and `result` (`signed_in`, `linked`, or `signed_up`). Takes `X-Dopgate-Session: cookie`. Errors: `400 SSO_HANDOFF_INVALID` for a wrong, used, or expired code or verifier (the code is spent either way), `403 ACCOUNT_DISABLED`, `429 RATE_LIMITED`.
+
+### `GET /api/v1/auth/sso/identities`
+
+User. The providers linked to the account, with `200 SSO_IDENTITIES_FETCHED`. Each has `id`, `provider` (`id`, `displayName`, `preset`), `email` as the provider reported it, `linkedVia` (`signup`, `auto`, or `manual`), `linkedAt`, and `lastSignInAt`.
+
+### `POST /api/v1/auth/sso/{provider_id}/link`
+
+User. Body: `redirectUrl`. Answers `200 SSO_LINK_STARTED` with `url`, a one-time URL to send the browser to. It comes back to `redirectUrl` with `?linked=<provider id>` or `?error=`. Errors: `400 SSO_REDIRECT_NOT_ALLOWED`, `404 SSO_PROVIDER_NOT_FOUND`, `429 RATE_LIMITED`.
+
+### `DELETE /api/v1/auth/sso/identities/{id}`
+
+User. Disconnects one provider. Answers `200 SSO_IDENTITY_UNLINKED`, or `404 SSO_IDENTITY_NOT_FOUND`.
+
+### `GET /api/v1/admin/sso/presets`
+
+Admin. The provider templates, with `200 SSO_PRESETS_FETCHED`: `id`, `label`, `buttonLabel`, `issuer` (an example, or the fixed issuer for GitHub), `hint`, and `protocol` (`oidc` or `github`).
+
+### `GET /api/v1/admin/sso/providers`
+
+Admin. Answers `200 SSO_PROVIDERS_FETCHED` with `callbackUrl`, `canStoreSecrets` (false until `DOPGATE_SERVICE_KEY` is set), `publicUrlSecure`, and `providers`. Each provider has `id`, `preset`, `protocol`, `displayName`, `issuer`, `clientId`, `enabled`, `allowSignup`, `allowedDomains`, `testedAt`, `testedEmail`, `secretReadable`, `linkedAccounts`, `createdAt`, and `updatedAt`. The client secret is never returned.
+
+### `POST /api/v1/admin/sso/providers`
+
+Admin. Body: `preset`, `displayName` (optional), `issuer` (not for GitHub), `clientId`, `clientSecret`, `allowSignup` (default `true`), and `allowedDomains` (default empty). The provider starts off. Answers `201 SSO_PROVIDER_CREATED`. Errors: `409 SSO_SERVICE_KEY_REQUIRED`, `409 SSO_PROVIDER_TAKEN` for another provider with the same issuer and client ID, `409 LIMIT_REACHED` past 50 providers, `422 SSO_PROVIDER_INVALID`, `422 SSO_DISCOVERY_FAILED`.
+
+### `GET /api/v1/admin/sso/providers/{id}`
+
+Admin. One provider, with `200 SSO_PROVIDER_FETCHED`, or `404 SSO_PROVIDER_NOT_FOUND`.
+
+### `PATCH /api/v1/admin/sso/providers/{id}`
+
+Admin. Any of the create fields, plus `enabled`. Fields left out stay. A new issuer, client ID, or client secret clears the test and turns the provider off; a new issuer also removes its links. Answers `200 SSO_PROVIDER_UPDATED`. Turning it on answers `409 SSO_NOT_TESTED` before a test passed, `409 SSO_PUBLIC_URL_INSECURE` when the public URL isn't HTTPS or this machine, and `409 SSO_SECRET_UNREADABLE` when the saved secret can't be decrypted.
+
+### `DELETE /api/v1/admin/sso/providers/{id}`
+
+Admin. Removes the provider and its links. Accounts and sessions stay. Answers `200 SSO_PROVIDER_DELETED`.
+
+### `POST /api/v1/admin/sso/providers/{id}/test`
+
+Console. Answers `200 SSO_TEST_STARTED` with a one-time `url`. Open it in the browser: it signs in at the provider and comes back to `/sso/{id}?tested=1` in the console, or `?error=`. The test makes no account and no link. With `DOPGATE_WEB_UI=false` the callback answers `200 SSO_PROVIDER_TESTED` with `providerId` and `testedEmail` instead. Errors: `409 SSO_PUBLIC_URL_INSECURE`, `409 SSO_SECRET_UNREADABLE`.
+
+### `GET /api/v1/admin/users/{id}/identities`
+
+Admin. A user's linked providers, as in `GET /auth/sso/identities`. `404 NOT_FOUND` for an unknown user.
+
+### `DELETE /api/v1/admin/users/{id}/identities/{identity_id}`
+
+Admin. Disconnects one of the user's providers. Answers `200 SSO_IDENTITY_UNLINKED`, or `404 SSO_IDENTITY_NOT_FOUND`.
+
 ## Planned endpoints
 
 These routes exist but answer `501 NOT_IMPLEMENTED` after their authentication check and request parsing. They are left out of the Swagger UI at `/api/docs` and `/api/v1/openapi.json` until they work. The three authenticator app routes accept any valid bearer token for now, whoever it belongs to.
@@ -524,11 +597,3 @@ These routes exist but answer `501 NOT_IMPLEMENTED` after their authentication c
 | `POST /api/v1/auth/mfa/totp/verify` | Any token | Confirm the authenticator app and get recovery codes |
 | `DELETE /api/v1/auth/mfa/totp` | Any token | Remove the authenticator app |
 | `POST /api/v1/auth/mfa/challenge` | Public | Finish a sign-in with a second factor |
-| `GET /api/v1/auth/sso/providers` | Public | Enabled single sign-on providers |
-| `GET /api/v1/auth/sso/{provider_id}/start` | Public | Start a provider sign-in |
-| `GET /api/v1/auth/sso/callback` | Public | Provider callback |
-| `POST /api/v1/auth/sso/exchange` | Public | Trade a handoff code for tokens |
-| `GET`, `POST /api/v1/admin/sso/providers` | Admin | List and add providers |
-| `GET`, `PATCH`, `DELETE /api/v1/admin/sso/providers/{id}` | Admin | Read, change, and remove a provider |
-
-`GET /api/v1/admin/sso/presets` (Admin) already works and returns the provider presets with `id`, `label`, `buttonLabel`, `issuer`, and `hint`. It stays out of the API docs with the rest of single sign-on.

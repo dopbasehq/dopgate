@@ -3,6 +3,7 @@ pub mod audit_chain;
 pub mod authz;
 pub mod client_ip;
 pub mod db;
+pub mod github;
 pub mod jwt;
 pub mod keys;
 pub mod leaked_passwords;
