@@ -31,4 +31,4 @@ Passwords are stored as Argon2id hashes, and refresh tokens, emailed codes, pers
 
 ## Honest docs
 
-Single sign-on and multi-factor authentication aren't built yet. Their routes already exist and answer `501` with a message that says so, and they stay out of the API docs at `/api/docs` until they work. [Product status](/guide/product-status) is the one place that says what works.
+Multi-factor authentication isn't built yet. Its routes already exist and answer `501` with a message that says so, and they stay out of the API docs at `/api/docs` until they work. [Product status](/guide/product-status) is the one place that says what works.

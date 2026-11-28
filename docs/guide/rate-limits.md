@@ -28,8 +28,11 @@ These endpoints share one budget per client address:
 - `POST /api/v1/auth/verification/send` and `/confirm`
 - `POST /api/v1/auth/password/forgot` and `/reset`
 - `POST /api/v1/auth/token`, where scripts and agents trade their tokens
+- single sign-on: `GET /api/v1/auth/sso/{provider_id}/start`, `/auth/sso/continue` and `/auth/sso/callback`, and `POST /api/v1/auth/sso/exchange`. A callback over the limit still sends the browser back to the app, with `?error=rate_limited`.
 - `POST /api/v1/auth/password/change` and `/auth/email/change` for an account with a password, and their console twins
 - the console's sign-in endpoints: `POST /api/v1/console/login`, `/console/codes/send` and `/confirm`, and `/console/password/forgot` and `/reset`
+
+On top of that, one address can have 20 single sign-on sign-ins in progress at a time, and the whole instance 1,000. Sign-ins that ran out of time free their place. Over either cap, a start answers `429 RATE_LIMITED`.
 
 The address is the connection's peer address. Behind a reverse proxy, every request would seem to come from the proxy and share one budget, so list the proxy in `DOPGATE_TRUSTED_PROXIES`. Dopgate then reads `X-Forwarded-For` from the right, skipping trusted hops. See [Configuration](/self-hosting/configuration#behind-a-reverse-proxy).
 

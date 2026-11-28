@@ -42,8 +42,8 @@ Dopgate records sign-ins, account changes, and admin actions in the `audit_event
 
 | Action | Actor | Metadata |
 | --- | --- | --- |
-| `user.signed_up` | The new user | `method`: `password` or `otp` |
-| `user.signed_in` | The user | `method`, `sessionId` |
+| `user.signed_up` | The new user | `method`: `password`, `otp`, or `sso`; `providerId` for `sso` |
+| `user.signed_in` | The user | `method`, `sessionId`, and `providerId` for `sso` |
 | `user.sign_in_failed` | The user whose email was given | `reason`: `password` or `locked`; `locked`: whether this attempt locked the account |
 | `user.password_check_failed` | The signed-in user | A wrong current password on a password or email change. `reason`: `password` or `locked`; `locked`: whether this attempt locked the account |
 | `user.signed_out` | The user | `allSessions`, `sessionId` |
@@ -56,6 +56,23 @@ Dopgate records sign-ins, account changes, and admin actions in the `audit_event
 Admins signing in to the console leave the same events with an `admin.` prefix, such as `admin.signed_in`, `admin.sign_in_failed`, `admin.password_check_failed`, `admin.signed_out`, `admin.password_changed`, `admin.password_reset`, `admin.email_changed`, and `admin.profile_updated`. The actor type is the admin's role.
 
 A failed sign-in for an email with no account isn't recorded, because there is no account to attach it to.
+
+### Single sign-on
+
+| Action | Actor | Metadata |
+| --- | --- | --- |
+| `sso_provider.created` | Admin, root, or service | `preset`, `issuer`, `clientId`, `allowSignup`, `allowedDomains`; the provider is the resource |
+| `sso_provider.updated` | Admin, root, or service | `fields` that changed, `testCleared`, `linksRemoved` |
+| `sso_provider.tested` | The admin who ran the test | `testedEmail` |
+| `sso_provider.test_failed` | `anonymous`, labelled with the email when there is one | `reason`, `adminId` |
+| `sso_provider.enabled`, `sso_provider.disabled` | Admin, root, or service | `reason`: `requested`, or `credentials_changed` when new credentials turned it off |
+| `sso_provider.deleted` | Admin, root, or service | `displayName`, `issuer`, `linksRemoved` |
+| `sso_identity.linked` | The user | `identityId`, `via` (`signup`, `auto`, or `manual`). For `auto`, `unconfirmedAccountReset` lists what was cleared from an account that never confirmed its email: `passwordRemoved`, `sessionsEnded`, `personalTokensDeleted`, `agentsDisabled`, `linksRemoved`. The provider is the resource. |
+| `sso_identity.unlinked` | The user, or the admin who removed it | `identityId`, `providerId`; the user is the resource |
+| `sso_identity.link_failed` | `anonymous`, labelled with the email when there is one | `reason`, `userId` |
+| `user.sign_in_failed` | `anonymous`, labelled with the email when there is one | `method`: `sso`, `reason`; the provider is the resource |
+
+A callback with a state Dopgate never issued records nothing, so the public callback can't fill the log.
 
 ### Personal tokens
 

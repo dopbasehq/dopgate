@@ -43,7 +43,7 @@ A schema name must use lowercase letters, digits, and underscores, start with a 
 | `console_keys` | The HS256 secret that signs console tokens |
 | `settings` | Runtime settings, one JSON object per section. A saved SMTP password is encrypted with a key derived from `DOPGATE_SERVICE_KEY`. |
 | `email_templates` | Admin overrides of the built-in emails |
-| `sso_providers`, `user_identities`, `sso_flows` | Reserved for single sign-on, which is planned |
+| `sso_providers`, `user_identities`, `sso_flows` | Single sign-on providers, the accounts linked to them, and sign-ins in progress. A provider's client secret is encrypted with a key derived from `DOPGATE_SERVICE_KEY`. |
 | `audit_events`, `audit_chain_anchor`, `audit_chain_genesis` | The audit log and its hash chain |
 
 Treat these as Dopgate's private storage and use the API to read or change accounts. Writing to them directly can break the audit chain and the invariants the code relies on.

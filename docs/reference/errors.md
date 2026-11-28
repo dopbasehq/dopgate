@@ -40,10 +40,10 @@ Errors that come from the HTTP layer itself, such as malformed JSON, a missing f
 | `EMAIL_TAKEN` | 409 | Another account already uses this email. |
 | `FEATURE_DISABLED` | 403 | A user tried to make a personal token while `selfService.personalTokens` is off, or to make, edit, or regenerate an agent while `selfService.agents` is off. |
 | `INTERNAL_ERROR` | 500 | Something failed on the server, such as a database error. The log has the details. |
-| `LIMIT_REACHED` | 409 | The user already has `selfService.maxPersonalTokensPerUser` personal tokens, or `selfService.maxAgentsPerUser` agents. |
+| `LIMIT_REACHED` | 409 | The user already has `selfService.maxPersonalTokensPerUser` personal tokens, or `selfService.maxAgentsPerUser` agents, or the instance already has 50 single sign-on providers. |
 | `METADATA_INVALID` | 422 | A metadata value isn't a JSON object, or is too large: 1 KB for `publicMetadata`, 16 KB for the other two. |
 | `NOT_FOUND` | 404 | No such user, admin, session, agent, personal token, or email template, or the signed-in account was deleted. |
-| `NOT_IMPLEMENTED` | 501 | A planned endpoint: single sign-on or multi-factor authentication. |
+| `NOT_IMPLEMENTED` | 501 | A planned endpoint: multi-factor authentication. |
 | `PASSWORD_INVALID` | 422 | The new password is shorter than the minimum length or longer than 1024 bytes. |
 | `PASSWORD_LEAKED` | 422 | The new password is on a list of passwords known from data breaches. The user has to choose another. |
 | `PROFILE_INVALID` | 422 | The display name is longer than 255 characters or has a line break, or the avatar URL isn't an `http(s)` URL of at most 2048 characters. |
@@ -56,6 +56,18 @@ Errors that come from the HTTP layer itself, such as malformed JSON, a missing f
 | `SMTP_NOT_CONFIGURED` | 400 | An SMTP test while no SMTP host is set. |
 | `SMTP_PASSWORD_UNREADABLE` | 400 | An SMTP test or an email template test needs the SMTP password saved in the console, and it can't be decrypted because `DOPGATE_SERVICE_KEY` changed or was removed. |
 | `SMTP_SEND_FAILED` | 502 | The SMTP server refused an SMTP test or an email template test, or couldn't be reached. |
+| `SSO_DISCOVERY_FAILED` | 422 | Dopgate couldn't read the issuer's `/.well-known/openid-configuration`, or its `issuer` didn't match. |
+| `SSO_FLOW_EXPIRED` | 400 | A single sign-on callback or ticket Dopgate didn't issue, or one that was used or ran out of time, with no app address to send the browser back to. |
+| `SSO_HANDOFF_INVALID` | 400 | The handoff code at `/auth/sso/exchange` is wrong, used, or expired, or its `codeVerifier` is missing or wrong. |
+| `SSO_IDENTITY_NOT_FOUND` | 404 | No such linked provider on this account. |
+| `SSO_NOT_TESTED` | 409 | A provider was turned on before a test sign-in passed, or in the same request that changed its credentials. |
+| `SSO_PROVIDER_INVALID` | 422 | A provider field was refused: an unknown preset, an empty client ID or secret, a button label over 64 characters, an issuer that isn't HTTPS, or a bad allowed domain. |
+| `SSO_PROVIDER_NOT_FOUND` | 404 | No such provider, or a sign-in or connect through one that is off. |
+| `SSO_PROVIDER_TAKEN` | 409 | Another provider already uses this issuer and client ID. |
+| `SSO_PUBLIC_URL_INSECURE` | 409 | Turning on or testing a provider while `DOPGATE_PUBLIC_URL` is plain HTTP and not this machine. |
+| `SSO_REDIRECT_NOT_ALLOWED` | 400 | `redirectUrl` isn't on Dopgate's own origin or one in `DOPGATE_ALLOWED_ORIGINS`. |
+| `SSO_SECRET_UNREADABLE` | 409 | The provider's saved client secret can't be decrypted because `DOPGATE_SERVICE_KEY` changed or was removed. Enter it again. |
+| `SSO_SERVICE_KEY_REQUIRED` | 409 | Saving a client secret without `DOPGATE_SERVICE_KEY`. |
 | `TEMPLATE_INVALID` | 422 | An email template draft has an empty or too long subject, an empty or too large body, an unclosed placeholder, or an unknown variable. |
 | `TOKEN_EXPIRED` | 401 | A personal token traded at `/auth/token` is past its expiry. |
 | `TOKEN_INVALID` | 401 | The access token is invalid, expired, signed by an unknown key, or its session or personal token ended; the refresh token is unknown, used, expired, or its session ended; or the token traded at `/auth/token` is wrong or deleted. |

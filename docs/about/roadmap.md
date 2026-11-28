@@ -1,6 +1,6 @@
 ---
 title: "Roadmap"
-description: "What Dopgate has built so far and what comes next: single sign-on, multi-factor authentication, webhooks, and OAuth for MCP servers."
+description: "What Dopgate has built so far, single sign-on included, and what comes next: multi-factor authentication, webhooks, and OAuth for MCP servers."
 ---
 
 # Roadmap
@@ -21,12 +21,12 @@ Dopgate is built in phases. Each phase replaces placeholder endpoints with worki
 | Personal tokens | Tokens a user makes to sign in as themselves from a script, traded at `POST /api/v1/auth/token` for an access token. |
 | Agents | Accounts for bots and AI agents, owned by an admin or a user, with capabilities in their access token. |
 | Docker and docs | The image, the Compose file, and these docs. |
+| Single sign-on | Sign in with Google, GitHub, Keycloak, Microsoft, Okta, or any OpenID Connect provider, several at once, with automatic linking by confirmed email and links users connect and disconnect. |
 
 ## Next
 
 | Feature | Scope |
 | --- | --- |
-| Single sign-on | Sign in with Google, Microsoft, Okta, or any OpenID Connect provider, with presets and account linking. The routes exist and answer `501`, except the list of presets. |
 | Multi-factor authentication | A second factor with an authenticator app (TOTP), with recovery codes. The routes exist and answer `501`. |
 | Webhooks | Tell your backend about events such as `user.signed_up` and `user.deleted`. |
 | OAuth for MCP servers | Let an agent connect to your MCP server through the standard MCP sign-in flow. Not started. Today an agent signs in with its token. |

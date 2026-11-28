@@ -95,7 +95,7 @@ const tokens = await call("/auth/login", {
 });
 ```
 
-Users can also sign in with an emailed code instead of a password. See [Sign-in with a password or a code](/guide/sign-in).
+Users can also sign in with an emailed code instead of a password. See [Sign-in with a password or a code](/guide/sign-in). For Google, GitHub, Keycloak and other providers, see [Single sign-on](/guide/single-sign-on).
 
 ## Frontend: keep the tokens
 
